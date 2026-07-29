@@ -1,0 +1,16 @@
+{
+	"id": "ValueMultiplier",
+	"name": "ValueMultiplier",
+	"display_name": "Value Multiplier",
+	"author": ["TheFaultyWizard"],
+	"description": "Config-driven multipliers for Joker, consumable, and triggered playing-card values.",
+	"prefix": "fwvm",
+	"main_file": "main.lua",
+	"priority": 0,
+	"badge_colour": "2C7DA0",
+	"badge_text_colour": "FFFFFF",
+	"version": "1.0.0",
+	"dependencies": ["Spectrallib"],
+	"conflicts": [],
+	"provides": []
+}
