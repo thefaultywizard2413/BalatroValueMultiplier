@@ -1,5 +1,5 @@
--- VALUE MULTIPLIER  (v1.1)
--- author: TheFaultyWizard
+--                       VALUE MULTIPLIER  (v1)
+--                       author: TheFaultyWizard
 
 assert(SMODS.current_mod, "Value Multiplier must be loaded through Steamodded")
 
@@ -13,6 +13,13 @@ local function fw_cfg()
 	return FW_MOD.config or {}
 end
 
+
+local function snap(value, step)
+    if type(value) ~= "number" then return 1 end
+    return math.floor(value / step + 0.5) * step
+end
+
+
 -- Every multiplier defaults to 1 (no-op) so the mod does nothing until
 -- a slider is actually moved, and so we can skip the (non-trivial)
 -- manipulate() call entirely when it would be a no-op anyway.
@@ -25,7 +32,7 @@ FW_MOD.calculate = function(self, context)
 
 	local cfg = fw_cfg()
 
-	local joker_mult = cfg.joker_mult
+	local joker_mult = snap(cfg.joker_mult, 0.1)
 	if fw_should_apply(joker_mult) and G.jokers and G.jokers.cards then
 		for _, jkr in ipairs(G.jokers.cards) do
 			pcall(Spectrallib.manipulate, jkr, {
@@ -36,7 +43,7 @@ FW_MOD.calculate = function(self, context)
 		end
 	end
 
-	local held_mult = cfg.held_consumable_mult
+	local held_mult = snap(cfg.held_consumable_mult, 0.1)
 	if fw_should_apply(held_mult) and G.consumeables and G.consumeables.cards then
 		for _, cons in ipairs(G.consumeables.cards) do
 			if cons.key and cons.key ~= 'c_death' then
@@ -57,7 +64,7 @@ function SMODS.create_card(t)
 	local card = fw_create_card_ref(t)
 
 	if card and card.ability and card.ability.consumeable then
-		local spawn_mult = fw_cfg().consumable_spawn_mult
+		local spawn_mult = snap(fw_cfg().consumable_spawn_mult, 0.5)
 		if fw_should_apply(spawn_mult) then
 			pcall(Spectrallib.manipulate, card, {
 				type = "X",
@@ -80,7 +87,7 @@ local fw_eval_card_ref = eval_card
 
 function eval_card(card, context)
 	if context and context.cardarea == G.play and context.main_scoring then
-		local trig_mult = fw_cfg().triggered_card_mult
+		local trig_mult = snap(fw_cfg().triggered_card_mult, 0.05)
 
 		if fw_should_apply(trig_mult) then
 			pcall(Spectrallib.manipulate, card, {
@@ -109,13 +116,6 @@ local function fw_slider(cfg, lbl, key, lo, hi, step, dp)
 		ref_table = cfg, ref_value = key,
 		min = lo, max = hi, step = step,
 		decimal_places = dp or 1,
-	})
-end
-
-local function fw_toggle(cfg, lbl, key)
-	return create_toggle({
-		label = lbl, ref_table = cfg, ref_value = key,
-		label_scale = 0.3,
 	})
 end
 
