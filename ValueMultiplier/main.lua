@@ -1,5 +1,5 @@
---                       VALUE MULTIPLIER  (v1)
---                       author: TheFaultyWizard
+-- VALUE MULTIPLIER  (v1.1)
+-- author: TheFaultyWizard
 
 assert(SMODS.current_mod, "Value Multiplier must be loaded through Steamodded")
 
@@ -28,11 +28,13 @@ FW_MOD.calculate = function(self, context)
 	local joker_mult = cfg.joker_mult
 	if fw_should_apply(joker_mult) and G.jokers and G.jokers.cards then
 		for _, jkr in ipairs(G.jokers.cards) do
-			pcall(Spectrallib.manipulate, jkr, {
-				type = "X",
-				value = joker_mult,
-				no_deck_effects = true,
-			})
+			if jkr.key and jkr.key ~= 'j_credit_card' then
+				pcall(Spectrallib.manipulate, jkr, {
+					type = "X",
+					value = joker_mult,
+					no_deck_effects = true,
+				})
+			end
 		end
 	end
 
