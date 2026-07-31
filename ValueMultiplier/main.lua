@@ -19,6 +19,25 @@ local function snap(value, step)
     return math.floor(value / step + 0.5) * step
 end
 
+local JOKER_BLACKLIST = {
+    -- Examples:
+    -- j_blueprint = true,
+    -- j_brainstorm = true,
+}
+
+local CONSUMABLE_BLACKLIST = {
+    c_death = true,
+    -- c_fool = true,
+    -- c_cryptid = true,
+}
+
+local function get_card_key(card)
+    return card
+        and card.config
+        and card.config.center
+        and card.config.center.key
+end
+
 
 -- Every multiplier defaults to 1 (no-op) so the mod does nothing until
 -- a slider is actually moved, and so we can skip the (non-trivial)
@@ -34,26 +53,32 @@ FW_MOD.calculate = function(self, context)
 
 	local joker_mult = snap(cfg.joker_mult, 0.1)
 	if fw_should_apply(joker_mult) and G.jokers and G.jokers.cards then
-		for _, jkr in ipairs(G.jokers.cards) do
-			pcall(Spectrallib.manipulate, jkr, {
-				type = "X",
-				value = joker_mult,
-				no_deck_effects = true,
-			})
-		end
+	    for _, jkr in ipairs(G.jokers.cards) do
+	        local key = get_card_key(jkr)
+
+	        if not JOKER_BLACKLIST[key] then
+	            pcall(Spectrallib.manipulate, jkr, {
+	                type = "X",
+	                value = joker_mult,
+	                no_deck_effects = true,
+	            })
+	        end
+	    end
 	end
 
 	local held_mult = snap(cfg.held_consumable_mult, 0.1)
 	if fw_should_apply(held_mult) and G.consumeables and G.consumeables.cards then
-		for _, cons in ipairs(G.consumeables.cards) do
-			if cons.key and cons.key ~= 'c_death' then
-				pcall(Spectrallib.manipulate, cons, {
-					type = "X",
-					value = held_mult,
-					no_deck_effects = true,
-				})
-			end
-		end
+	    for _, cons in ipairs(G.consumeables.cards) do
+	        local key = get_card_key(cons)
+
+	        if not CONSUMABLE_BLACKLIST[key] then
+	            pcall(Spectrallib.manipulate, cons, {
+	                type = "X",
+	                value = held_mult,
+	                no_deck_effects = true,
+	            })
+	        end
+	    end
 	end
 end
 
@@ -64,18 +89,17 @@ function SMODS.create_card(t)
 	local card = fw_create_card_ref(t)
 
 	if card and card.ability and card.ability.consumeable then
-		local spawn_mult = snap(fw_cfg().consumable_spawn_mult, 0.5)
-		if fw_should_apply(spawn_mult) then
-			pcall(Spectrallib.manipulate, card, {
-				type = "X",
-				value = spawn_mult,
-				-- First-ever manipulation of this specific card, so this
-				-- keeps us independent of any base_values another mod may
-				-- have already recorded for this center key.
-				dont_stack = true,
-				no_deck_effects = true,
-			})
-		end
+	    local key = get_card_key(card)
+	    local spawn_mult = snap(fw_cfg().consumable_spawn_mult, 0.5)
+		
+	    if fw_should_apply(spawn_mult) and not CONSUMABLE_BLACKLIST[key] then
+	        pcall(Spectrallib.manipulate, card, {
+	            type = "X",
+	            value = spawn_mult,
+	            dont_stack = true,
+	            no_deck_effects = true,
+	        })
+	    end
 	end
 
 	return card
