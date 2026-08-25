@@ -7,4 +7,11 @@ return {
 	consumable_spawn_operator = "X",
 	held_consumable_operator = "X",
 	triggered_card_operator = "X",
+	random_game = false,
+	random_ante = false,
+	random_round = false,
+	rand_joker = false,
+	rand_cons_spawn = false,
+	rand_held_cons = false,
+	rand_trig_card = false,
 }
