@@ -75,6 +75,22 @@ local function fw_get_operator(key)
     return "X"
 end
 
+--aded by ambersandwaow (ik its jank)(ik also that you should use pseudorandom but i forgot how to get an integer/float from that)
+local function do_the_math()
+	if fw_cfg().rand_joker then
+		fw_cfg().joker_mult = math.random(0.5,9)+math.random()
+	end
+	if fw_cfg().rand_cons_spawn then
+		fw_cfg().consumable_spawn_mult = math.random(0.5,10)+math.random()
+	end
+	if fw_cfg().rand_held_cons then
+		fw_cfg().held_consumable_mult = math.random(0.5,9)+math.random()
+	end
+	if fw_cfg().rand_trig_card then
+		fw_cfg().triggered_card_mult = math.random(0.5,1)+math.random()
+	end
+end
+
 local function fw_make_manipulation(op_key, value_key, extra)
     local op = fw_get_operator(op_key)
     local value = fw_get_mult(value_key)
@@ -123,6 +139,14 @@ FW_MOD.calculate = function(self, context)
 	if not (context and context.end_of_round and context.main_eval) then return end
 
 	local cfg = fw_cfg()
+
+	if cfg.random_round then
+		do_the_math()
+	elseif cfg.random_ante and (G.GAME.blind_on_deck == 'Boss' or G.GAME.round == 1) then
+		do_the_math()
+	elseif cfg.random_game and G.GAME.round == 1 then
+		do_the_math()
+	end
 
 	local joker_payload = fw_make_manipulation(
 	    "joker_operator",
@@ -215,7 +239,7 @@ end
 
 
 
-local function fw_label_row(text)
+local function fw_label_row(text,scale)
 	return {
 		n = G.UIT.R,
 		config = { align = "cm", padding = 0.04 },
@@ -224,7 +248,7 @@ local function fw_label_row(text)
 				n = G.UIT.T,
 				config = {
 					text = text,
-					scale = 0.3,
+					scale = scale or 0.3,
 					colour = G.C.UI.TEXT_LIGHT
 				}
 			},
@@ -408,59 +432,70 @@ FW_MOD.config_tab = function()
 			align = "cm",
 			padding = 0.15, -- still a bit roomier than stock, but not as tall
 			minw = FW_LABEL_W + 5, -- gives the whole box a bit more overall width
+			minh = 8,
 			colour = G.C.CLEAR
 		},
 		nodes = {
-			fw_label_row("Enter multipliers manually (up to 3 decimals):"),
+			{n=G.UIT.C,config={align='cm'},nodes={
+				fw_label_row("Enter multipliers manually (up to 3 decimals):"),
 
-			-- All number inputs first
-			fw_text_row(cfg, "Joker stats / round", "joker_mult"),
-			fw_text_row(cfg, "Consumable stats / spawn", "consumable_spawn_mult"),
-			fw_text_row(cfg, "Held consumable stats / round", "held_consumable_mult"),
-			fw_text_row(cfg, "Playing-card stats / trigger", "triggered_card_mult"),
+				-- All number inputs first
+				fw_text_row(cfg, "Joker stats / round", "joker_mult"),
+				fw_text_row(cfg, "Consumable stats / spawn", "consumable_spawn_mult"),
+				fw_text_row(cfg, "Held consumable stats / round", "held_consumable_mult"),
+				fw_text_row(cfg, "Playing-card stats / trigger", "triggered_card_mult"),
 
-			fw_label_row("Choose operators:"),
+				fw_label_row("Choose operators:"),
 
-			-- Then all operator selectors below
-			fw_operator_row(cfg, "Joker stats / round", "joker_operator"),
-			fw_operator_row(cfg, "Consumable stats / spawn", "consumable_spawn_operator"),
-			fw_operator_row(cfg, "Held consumable stats / round", "held_consumable_operator"),
-			fw_operator_row(cfg, "Playing-card stats / trigger", "triggered_card_operator"),
+				-- Then all operator selectors below
+				fw_operator_row(cfg, "Joker stats / round", "joker_operator"),
+				fw_operator_row(cfg, "Consumable stats / spawn", "consumable_spawn_operator"),
+				fw_operator_row(cfg, "Held consumable stats / round", "held_consumable_operator"),
+				fw_operator_row(cfg, "Playing-card stats / trigger", "triggered_card_operator"),
 
-			fw_label_row("Hyper power (only used by the 'Hyper' operator, requires Talisman):"),
-			fw_text_row(cfg, "Arrows (1=pow, 2=tetration, 3=pentation...)", "hyper_arrows", 2),
+				fw_label_row("Hyper power (only used by the 'Hyper' operator, requires Talisman):"),
+				fw_text_row(cfg, "Arrows (1=pow, 2=tetration, 3=pentation...)", "hyper_arrows", 2),
 
-			{
-				n = G.UIT.R,
-				config = {
-					align = "cm",
-					padding = 0.05
-				},
-				nodes = {
-					{
-						n = G.UIT.C,
-						config = {
-							align = "cm",
-							minw = 2,
-							minh = 0.5,
-							button = "fw_save_values",
-							hover = true,
-							shadow = true,
-							colour = G.C.BLUE
-						},
-						nodes = {
-							{
-								n = G.UIT.T,
-								config = {
-									text = "Save",
-									scale = 0.3,
-									colour = G.C.UI.TEXT_LIGHT
-								}
+			}},
+			--added by ambersandwaow
+			{n=G.UIT.C,config={align='rm'},nodes={
+				{n=G.UIT.R, config = {align = 'cm', padding = 0.06}, nodes = {
+				fw_label_row('Randomization Interval:'),
+					create_toggle({ref_table=cfg,label='Every round',ref_value='random_round',label_scale=0.3,scale=0.8}),
+					create_toggle({ref_table=cfg,label='Every ante',ref_value='random_ante',label_scale=0.3,scale=0.8}),
+					create_toggle({ref_table=cfg,label='At start of game',ref_value='random_game',label_scale=0.3,scale=0.8})
+				}},
+				fw_label_row('Values to Randomize:'),
+				{n=G.UIT.R,config={align='cm',padding=0.06},nodes = {
+					create_toggle({ref_table=cfg,label='Jokers',ref_value='rand_joker',label_scale=0.3,scale=0.8}),
+					create_toggle({ref_table=cfg,label='Consumable Stats/Spawn',ref_value='rand_cons_spawn',label_scale=0.3,scale=0.8}),
+					create_toggle({ref_table=cfg,label='Held Consumables',ref_value='rand_held_cons',label_scale=0.3,scale=0.8}),
+					create_toggle({ref_table=cfg,label='Playing Cards',ref_value='rand_trig_card',label_scale=0.3,scale=0.8})
+				}},
+				{--this looks so jank im sorry i have no clue how to do ui
+					n = G.UIT.R,
+					config = {
+						align = "cm",
+						minw = 2,
+						minh = 0.5,
+						maxh = 1,
+						button = "fw_save_values",
+						hover = true,
+						shadow = true,
+						colour = G.C.BLUE
+					},
+					nodes = {
+						{
+							n = G.UIT.T,
+							config = {
+								text = "Save Settings",
+								scale = 0.3,
+								colour = G.C.UI.TEXT_LIGHT
 							}
 						}
 					}
 				}
-			}
-		},
+			}}
+		}
 	}
 end
